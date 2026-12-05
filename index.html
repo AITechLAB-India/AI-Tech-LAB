@@ -9,8 +9,8 @@
         // =========================================================================
         // 1. MASTER CONFIGURATION & CAMPAIGN DICTIONARY
         // =========================================================================
-        // HINT: Jab bhi aap naya poster/banner print karwayein, bas yahan ek nayi entry 
-        // add karein aur QR code me link dein: https://aapki-site.com
+        // HINT: Naya campaign jodne ke liye bas yahan ek entry add karein aur 
+        // URL ke aakhir me ?id=campaign_key lagayein.
         
         const DEFAULT_PHONE = "918840823269";
         
@@ -35,35 +35,46 @@
             }
         };
 
-        // Fallback URL (Agar JavaScript kisi wajah se slow ho aur user manually click kare)
+        // Fallback URL (Agar JS slow ho aur user manually 'click here' dabaye)
         const baseWA = "https://" + "wa.me/" + DEFAULT_PHONE + "?text=";
         let targetURL = baseWA + encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
 
         // =========================================================================
-        // 2. MAIN REDIRECT & SMART LOCATION LOGIC
+        // 2. MAIN REDIRECT & SMART LOCATION + DATE/TIME LOGIC
         // =========================================================================
         async function processAndRedirect() {
-            // URL se query parameters padhna (e.g., ?id=sitapur_main)
+            // URL se 'id' parameter padhna (e.g. ?id=sitapur_main)
             const urlParams = new URLSearchParams(window.location.search);
-            const qrId = urlParams.get('id'); // Agar URL me ?id= nahi hai toh yeh 'null' hoga
+            const qrId = urlParams.get('id');
 
-            // Device aur OS detect karna (Mobile vs Desktop)
+            // Device detect karna
             const ua = navigator.userAgent;
             let device = "Desktop/Laptop";
             if (/android/i.test(ua)) device = "Android Phone";
             else if (/iPad|iPhone|iPod/.test(ua)) device = "iPhone/iOS";
 
-            // Scan ka exact samay (Indian Standard Time format me)
-            const scanTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            // Local Date aur Time format karna (e.g., "05 Dec 2026, 02:06 PM")
+            const now = new Date();
+            const scanDate = now.toLocaleDateString('en-IN', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric' 
+            });
+            const scanTime = now.toLocaleTimeString('en-IN', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: true 
+            });
+            const formattedDateTime = `${scanDate}, ${scanTime}`;
 
-            // Variables jo final message banayenge
+            // Default values
             let finalPhone = DEFAULT_PHONE;
             let baseMessage = "Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.";
             let detectedCity = "Unknown";
             let scanSource = "Direct / Untracked QR";
 
             // ---------------------------------------------------------------------
-            // CASE A: Agar QR Code me valid 'id' maujood hai (100% Exact City)
+            // CASE A: Agar QR Code me valid 'id' maujood hai (Exact City + Fast Redirect)
             // ---------------------------------------------------------------------
             if (qrId && qrCampaigns[qrId]) {
                 const campaign = qrCampaigns[qrId];
@@ -72,22 +83,16 @@
                 baseMessage = campaign.customMsg;
                 detectedCity = campaign.city;
                 scanSource = `${campaign.source} [ID: ${qrId}]`;
-                
-                // HINT: Kyunki city humein QR ID se exact mil gayi hai, isliye hum 
-                // IP API ko call NAHI karenge. Isse redirect 0 second me turant hoga!
             } 
             // ---------------------------------------------------------------------
             // CASE B: Agar QR me 'id' nahi hai (Fallback to Public IP Database)
             // ---------------------------------------------------------------------
             else {
-                // Agar user ne koi unknown ?id=xyz dala ho jo dictionary me nahi hai
                 if (qrId) {
                     scanSource = `Custom Tag [ID: ${qrId}]`;
                 }
 
                 try {
-                    // AbortController lagaya hai taaki agar API slow ho toh user 1.5 sec 
-                    // se zyada wait na kare aur redirect na atke
                     const controller = new AbortController();
                     const timeoutId = setTimeout(() => controller.abort(), 1500);
 
@@ -98,13 +103,11 @@
                     const data = await response.json();
                     
                     if (data.city && data.region) {
-                        // '(Approx IP)' likha hai taaki aapko pata rahe ki yeh tower location hai
                         detectedCity = `${data.city}, ${data.region} (Approx IP)`;
                     } else {
                         detectedCity = "Network Region Unavailable";
                     }
                 } catch (error) {
-                    // Agar user ka net slow hai ya API block hai toh fallback text
                     detectedCity = "Location Restricted (IP Timeout)";
                 }
             }
@@ -117,21 +120,17 @@
                 `--- Scan Analytics ---\n` +
                 `📍 City: ${detectedCity}\n` +
                 `🏷️ Source: ${scanSource}\n` +
-                `📱 Device: ${device} (${scanTime})`;
+                `📅 Date & Time: ${formattedDateTime}\n` +
+                `📱 Device: ${device}`;
 
-            // Sahi WhatsApp URL construct karna
             targetURL = "https://" + "wa.me/" + finalPhone + "?text=" + encodeURIComponent(fullWhatsAppText);
-
-            // Browser history ko replace karke seedha WhatsApp kholna
             window.location.replace(targetURL);
         }
 
-        // Page load hote hi function ko execute karein
         window.onload = processAndRedirect;
     </script>
 
     <style>
-        /* Dark Mode Minimalist Loading Screen */
         body {
             background-color: #0b1120;
             color: #f8fafc;
