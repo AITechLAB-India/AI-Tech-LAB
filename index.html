@@ -7,10 +7,10 @@
 
     <script>
         const phone = "918840823269";
-        let targetURL = "";
+        let targetURL = "https://wa.me" + phone + "?text=" + encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
 
         async function redirectToWhatsApp() {
-            // 1. URL se QR Source / Campaign nikalna (e.g. https://yoursite.com)
+            // 1. URL se QR Source nikalna (e.g. ?src=flyer)
             const urlParams = new URLSearchParams(window.location.search);
             const qrSource = urlParams.get('src') || "Direct QR Scan";
 
@@ -20,32 +20,31 @@
             if (/android/i.test(ua)) device = "Android Phone";
             else if (/iPad|iPhone|iPod/.test(ua)) device = "iPhone/iOS";
 
-            // 3. Approximate City/Location (Free IP API se, max 1.5 sec timeout ke saath)
+            // 3. Approximate City/Location (Sahi JSON endpoint ke saath)
             let locationInfo = "Unknown";
             try {
                 const controller = new AbortController();
-                setTimeout(() => controller.abort(), 1500); // Fast redirect ke liye timeout
+                setTimeout(() => controller.abort(), 1500);
                 const res = await fetch("https://ipapi.co", { signal: controller.signal });
                 const data = await res.json();
                 if (data.city && data.region) {
-                    locationInfo = `${data.city}, ${data.region}`;
+                    locationInfo = data.city + ", " + data.region;
                 }
             } catch (e) {
                 locationInfo = "Location Restricted";
             }
 
-            // 4. Final Dynamic Message taiyar karna
-            const rawMsg = `Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.\n\n` +
-                           `--- Scan Details ---\n` +
-                           `Source: ${qrSource}\n` +
-                           `City: ${locationInfo}\n` +
-                           `Device: ${device}`;
+            // 4. Sahi WhatsApp URL banana
+            const rawMsg = "Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.\n\n" +
+                           "--- Scan Details ---\n" +
+                           "Source: " + qrSource + "\n" +
+                           "City: " + locationInfo + "\n" +
+                           "Device: " + device;
 
-            targetURL = `https://wa.me{phone}?text=${encodeURIComponent(rawMsg)}`;
+            targetURL = "https://wa.me" + phone + "?text=" + encodeURIComponent(rawMsg);
             window.location.replace(targetURL);
         }
 
-        // Page load hote hi run karein
         window.onload = redirectToWhatsApp;
     </script>
 
@@ -83,6 +82,6 @@
 <body>
     <div class="logo">&gt;A_ AI Tech LAB</div>
     <p class="msg">Connecting you to our WhatsApp Mentor...<br><br>
-    If not redirected automatically, <a onclick="if(targetURL) window.location.replace(targetURL)">click here</a>.</p>
+    If not redirected automatically, <a onclick="window.location.replace(targetURL)">click here</a>.</p>
 </body>
 </html>
