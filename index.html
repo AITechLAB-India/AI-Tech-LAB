@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tech LAB | Connecting to WhatsApp...</title>
+
+    <script>
+        const phone = "918840823269";
+        const msg = encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
+        const targetURL = "https://" + "wa.me/" + phone + "?text=" + msg;
+
+        setTimeout(function() {
+            window.location.replace(targetURL);
+        }, 0);
+    </script>
+
+    <style>
+        body {
+            background-color: #0b1120;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+        }
+        .logo {
+            font-family: monospace;
+            font-size: 28px;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+        .msg {
+            font-size: 15px;
+            color: #94a3b8;
+        }
+        a {
+            color: #38bdf8;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">&gt;A_ AI Tech LAB</div>
+    <p class="msg">Connecting you to our WhatsApp Mentor...<br><br>
+    If not redirected automatically, <a onclick="window.location.replace(targetURL)">click here</a>.</p>
+</body>
+</html>
