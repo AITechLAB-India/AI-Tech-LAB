@@ -6,51 +6,132 @@
     <title>AI Tech LAB | Connecting to WhatsApp...</title>
 
     <script>
-        const phone = "918840823269";
-        const baseWA = "https://" + "wa.me/" + phone + "?text=";
+        // =========================================================================
+        // 1. MASTER CONFIGURATION & CAMPAIGN DICTIONARY
+        // =========================================================================
+        // HINT: Jab bhi aap naya poster/banner print karwayein, bas yahan ek nayi entry 
+        // add karein aur QR code me link dein: https://aapki-site.com
+        
+        const DEFAULT_PHONE = "918840823269";
+        
+        const qrCampaigns = {
+            "sitapur_main": {
+                city: "Sitapur, UP (Exact QR)",
+                source: "Main Center Standee",
+                phone: "918840823269",
+                customMsg: "Hi AI Tech LAB, maine Sitapur Center ka QR scan kiya hai. Mujhe Course Brochure aur Demo Class ki details chahiye."
+            },
+            "sitapur_flyer": {
+                city: "Sitapur, UP (Exact QR)",
+                source: "Newspaper Pamphlet",
+                phone: "918840823269",
+                customMsg: "Hi AI Tech LAB, maine Pamphlet par QR scan kiya hai. Free Demo Class book karni hai."
+            },
+            "lucknow_event": {
+                city: "Lucknow, UP (Exact QR)",
+                source: "Tech Seminar Banner",
+                phone: "918840823269",
+                customMsg: "Hi AI Tech LAB, Lucknow seminar se connect kar raha hoon. Course details share karein."
+            }
+        };
+
+        // Fallback URL (Agar JavaScript kisi wajah se slow ho aur user manually click kare)
+        const baseWA = "https://" + "wa.me/" + DEFAULT_PHONE + "?text=";
         let targetURL = baseWA + encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
 
-        async function redirectToWhatsApp() {
-            // 1. URL se QR Source nikalna
+        // =========================================================================
+        // 2. MAIN REDIRECT & SMART LOCATION LOGIC
+        // =========================================================================
+        async function processAndRedirect() {
+            // URL se query parameters padhna (e.g., ?id=sitapur_main)
             const urlParams = new URLSearchParams(window.location.search);
-            const qrSource = urlParams.get('src') || "Direct QR Scan";
+            const qrId = urlParams.get('id'); // Agar URL me ?id= nahi hai toh yeh 'null' hoga
 
-            // 2. Device Type detect karna
+            // Device aur OS detect karna (Mobile vs Desktop)
             const ua = navigator.userAgent;
-            let device = "Desktop/Other";
+            let device = "Desktop/Laptop";
             if (/android/i.test(ua)) device = "Android Phone";
             else if (/iPad|iPhone|iPod/.test(ua)) device = "iPhone/iOS";
 
-            // 3. Approximate City/Location
-            let locationInfo = "Unknown";
-            try {
-                const controller = new AbortController();
-                setTimeout(() => controller.abort(), 1500);
-                const apiURL = "https://" + "ipapi.co" + "/json/";
-                const res = await fetch(apiURL, { signal: controller.signal });
-                const data = await res.json();
-                if (data.city && data.region) {
-                    locationInfo = data.city + ", " + data.region;
+            // Scan ka exact samay (Indian Standard Time format me)
+            const scanTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+            // Variables jo final message banayenge
+            let finalPhone = DEFAULT_PHONE;
+            let baseMessage = "Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.";
+            let detectedCity = "Unknown";
+            let scanSource = "Direct / Untracked QR";
+
+            // ---------------------------------------------------------------------
+            // CASE A: Agar QR Code me valid 'id' maujood hai (100% Exact City)
+            // ---------------------------------------------------------------------
+            if (qrId && qrCampaigns[qrId]) {
+                const campaign = qrCampaigns[qrId];
+                
+                finalPhone = campaign.phone || DEFAULT_PHONE;
+                baseMessage = campaign.customMsg;
+                detectedCity = campaign.city;
+                scanSource = `${campaign.source} [ID: ${qrId}]`;
+                
+                // HINT: Kyunki city humein QR ID se exact mil gayi hai, isliye hum 
+                // IP API ko call NAHI karenge. Isse redirect 0 second me turant hoga!
+            } 
+            // ---------------------------------------------------------------------
+            // CASE B: Agar QR me 'id' nahi hai (Fallback to Public IP Database)
+            // ---------------------------------------------------------------------
+            else {
+                // Agar user ne koi unknown ?id=xyz dala ho jo dictionary me nahi hai
+                if (qrId) {
+                    scanSource = `Custom Tag [ID: ${qrId}]`;
                 }
-            } catch (e) {
-                locationInfo = "Location Restricted";
+
+                try {
+                    // AbortController lagaya hai taaki agar API slow ho toh user 1.5 sec 
+                    // se zyada wait na kare aur redirect na atke
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 1500);
+
+                    const apiURL = "https://" + "ipapi.co" + "/json/";
+                    const response = await fetch(apiURL, { signal: controller.signal });
+                    clearTimeout(timeoutId);
+
+                    const data = await response.json();
+                    
+                    if (data.city && data.region) {
+                        // '(Approx IP)' likha hai taaki aapko pata rahe ki yeh tower location hai
+                        detectedCity = `${data.city}, ${data.region} (Approx IP)`;
+                    } else {
+                        detectedCity = "Network Region Unavailable";
+                    }
+                } catch (error) {
+                    // Agar user ka net slow hai ya API block hai toh fallback text
+                    detectedCity = "Location Restricted (IP Timeout)";
+                }
             }
 
-            // 4. Final Dynamic Message aur Sahi URL
-            const rawMsg = "Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.\n\n" +
-                           "--- Scan Details ---\n" +
-                           "Source: " + qrSource + "\n" +
-                           "City: " + locationInfo + "\n" +
-                           "Device: " + device;
+            // =====================================================================
+            // 3. FINAL WHATSAPP MESSAGE ASSEMBLY & REDIRECT
+            // =====================================================================
+            const fullWhatsAppText = 
+                `${baseMessage}\n\n` +
+                `--- Scan Analytics ---\n` +
+                `📍 City: ${detectedCity}\n` +
+                `🏷️ Source: ${scanSource}\n` +
+                `📱 Device: ${device} (${scanTime})`;
 
-            targetURL = baseWA + encodeURIComponent(rawMsg);
+            // Sahi WhatsApp URL construct karna
+            targetURL = "https://" + "wa.me/" + finalPhone + "?text=" + encodeURIComponent(fullWhatsAppText);
+
+            // Browser history ko replace karke seedha WhatsApp kholna
             window.location.replace(targetURL);
         }
 
-        window.onload = redirectToWhatsApp;
+        // Page load hote hi function ko execute karein
+        window.onload = processAndRedirect;
     </script>
 
     <style>
+        /* Dark Mode Minimalist Loading Screen */
         body {
             background-color: #0b1120;
             color: #f8fafc;
@@ -62,28 +143,32 @@
             height: 100vh;
             margin: 0;
             text-align: center;
+            padding: 20px;
         }
         .logo {
             font-family: monospace;
             font-size: 28px;
             font-weight: bold;
             color: #38bdf8;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
         }
         .msg {
             font-size: 15px;
             color: #94a3b8;
+            line-height: 1.6;
         }
         a {
             color: #38bdf8;
-            text-decoration: none;
+            text-decoration: underline;
             cursor: pointer;
         }
     </style>
 </head>
 <body>
     <div class="logo">&gt;A_ AI Tech LAB</div>
-    <p class="msg">Connecting you to our WhatsApp Mentor...<br><br>
-    If not redirected automatically, <a onclick="window.location.replace(targetURL)">click here</a>.</p>
+    <p class="msg">
+        Connecting you to our WhatsApp Mentor...<br>
+        If not redirected automatically, <a onclick="window.location.replace(targetURL)">click here</a>.
+    </p>
 </body>
 </html>
