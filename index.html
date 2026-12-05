@@ -7,10 +7,11 @@
 
     <script>
         const phone = "918840823269";
-        let targetURL = "https://wa.me" + phone + "?text=" + encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
+        const baseWA = "https://" + "wa.me/" + phone + "?text=";
+        let targetURL = baseWA + encodeURIComponent("Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.");
 
         async function redirectToWhatsApp() {
-            // 1. URL se QR Source nikalna (e.g. ?src=flyer)
+            // 1. URL se QR Source nikalna
             const urlParams = new URLSearchParams(window.location.search);
             const qrSource = urlParams.get('src') || "Direct QR Scan";
 
@@ -20,12 +21,13 @@
             if (/android/i.test(ua)) device = "Android Phone";
             else if (/iPad|iPhone|iPod/.test(ua)) device = "iPhone/iOS";
 
-            // 3. Approximate City/Location (Sahi JSON endpoint ke saath)
+            // 3. Approximate City/Location
             let locationInfo = "Unknown";
             try {
                 const controller = new AbortController();
                 setTimeout(() => controller.abort(), 1500);
-                const res = await fetch("https://ipapi.co", { signal: controller.signal });
+                const apiURL = "https://" + "ipapi.co" + "/json/";
+                const res = await fetch(apiURL, { signal: controller.signal });
                 const data = await res.json();
                 if (data.city && data.region) {
                     locationInfo = data.city + ", " + data.region;
@@ -34,14 +36,14 @@
                 locationInfo = "Location Restricted";
             }
 
-            // 4. Sahi WhatsApp URL banana
+            // 4. Final Dynamic Message aur Sahi URL
             const rawMsg = "Hi AI Tech LAB, I want to get the Course Brochure and book a Free Demo Class.\n\n" +
                            "--- Scan Details ---\n" +
                            "Source: " + qrSource + "\n" +
                            "City: " + locationInfo + "\n" +
                            "Device: " + device;
 
-            targetURL = "https://wa.me" + phone + "?text=" + encodeURIComponent(rawMsg);
+            targetURL = baseWA + encodeURIComponent(rawMsg);
             window.location.replace(targetURL);
         }
 
